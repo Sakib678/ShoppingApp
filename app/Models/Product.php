@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Product extends Model
 {
     use HasFactory;
-    protected $fillable = ['name', 'title', 'price', 'producttype', 'product_type_id', 'is_admin', 'image'];
+    protected $fillable = ['name', 'title', 'price', 'product_type_id', 'image'];
 
     public function productType()
     {

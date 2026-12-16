@@ -37,11 +37,11 @@
             </select>
         </div>
         <div class="text-sm mb-4">
-            <input type="number" step="0.01" name="price" placeholder="Price" value="{{ $product->price ?? '' }}" class="w-full p-2 border rounded" required />
+            <input type="number" step="1" min="0" max="1000" name="price" placeholder="Price" value="{{ $product->price ?? '' }}" class="w-full p-2 border rounded" required />
         </div>
         <div class="text-sm mb-4">
             <label for="image">Product Image:</label>
-            <input type="file" name="image" id="image" class="w-full p-2 border rounded">
+            <input type="file" accept="image/jpeg,image/png,image/gif" name="image" id="image" class="w-full p-2 border rounded">
         </div>
         <div>
             @if(Route::is('product.create'))

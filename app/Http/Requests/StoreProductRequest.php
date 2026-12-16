@@ -6,27 +6,19 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreProductRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return false;
+        return $this->user()?->can('create-product') ?? false;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
-    return [
-        'title' => 'required|max:255',
-        'name' => 'required|max:255',
-        'price' => 'required|numeric|min:0|max:1000',
-        'product_type_id' => 'required|integer',
-        'image' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
+        return [
+            'title' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+            'price' => ['required', 'integer', 'min:0', 'max:1000'],
+            'product_type_id' => ['required', 'integer', 'exists:product_types,id'],
+            'image' => ['nullable', 'file', 'image', 'mimes:jpeg,png,gif', 'max:2048', 'dimensions:max_width=4096,max_height=4096'],
         ];
     }
 }

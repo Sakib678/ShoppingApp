@@ -2,146 +2,112 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\Redirect;
-use Illuminate\Support\Facades\Gate;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Models\Product;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Throwable;
 
 class ProductController extends Controller
 {
-    
     public function index(Request $request)
-{
-    $query = Product::query();
-
-    if ($request->has('search') && !empty($request->input('search'))) {
-        $query->where(function ($q) use ($request) {
-            $q->where('name', 'like', '%' . $request->input('search') . '%')
-              ->orWhere('title', 'like', '%' . $request->input('search') . '%');
-        });
-    }
-
-    if ($request->has('filter')) {
-        switch ($request->input('filter')) {
-            case 'book':
-                $query->where('product_type_id', 1);
-                break;
-            case 'music':
-                $query->where('product_type_id', 2);
-                break;
-            case 'game':
-                $query->where('product_type_id', 3);
-                break;
-            case 'price_asc':
-                $query->orderBy('price', 'asc');
-                break;
-            case 'price_desc':
-                $query->orderBy('price', 'desc');
-                break;
+    {
+        $data = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'filter' => ['nullable', 'string', Rule::in(['book', 'music', 'game', 'price_asc', 'price_desc'])],
+            'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
+        ]);
+        $query = Product::query()->with('productType');
+        if (!empty($data['search'])) {
+            $term = $data['search'];
+            $query->where(fn ($q) => $q->where('name', 'like', '%'.$term.'%')
+                ->orWhere('title', 'like', '%'.$term.'%'));
         }
+        switch ($data['filter'] ?? null) {
+            case 'book': $query->where('product_type_id', 1); break;
+            case 'music': $query->where('product_type_id', 2); break;
+            case 'game': $query->where('product_type_id', 3); break;
+            case 'price_asc': $query->orderBy('price', 'asc'); break;
+            case 'price_desc': $query->orderBy('price', 'desc'); break;
+        }
+        return view('product', ['products' => $query->orderBy('id')->paginate(8)->appends($data)]);
     }
 
-    $products = $query->paginate(8); 
-
-    return view('product', ['products' => $products]);
-}
-
-    
-
-         
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
         Gate::authorize('create-product');
-        return view("productform");
+        return view('productform');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(StoreProductRequest $request)
     {
-        Gate::authorize('create-product');
-        $data = $request->except('_token');
-
+        $data = $request->safe()->except(['image']);
+        $path = null;
         if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('product_images', 'public');
+            $path = $request->file('image')->store('product_images', 'public');
+            abort_unless($path, 500);
+            $data['image'] = $path;
         }
-
-        Product::create($data);
-
-        return Redirect::route('home');
-    }
-
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(int $id)
-    {
-        $product = Product::with('productType')->find($id);
-        $products = new LengthAwarePaginator(
-            [$product], 
-            1,
-            1,
-            ['path' => url()->current()] 
-        );
-
-        return view('product',['products'=>$products]);
-    }
-    
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(int $id)
-    {
-        Gate::authorize('edit-product');
-        $product = Product::find($id);
-        return view('productform',['product'=>$product]);
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Product $product, $id)
-    {
-         
-        Gate::authorize('edit-product'); 
-        $product = Product::find($id);
-
-
-        $data = $request->only(['title', 'name', 'product_type_id', 'price']);
-
-    if ($request->hasFile('image')) {
-        if ($product->image) {
-            Storage::disk('public')->delete($product->image);
+        try {
+            Product::create($data);
+        } catch (Throwable $e) {
+            if ($path) Storage::disk('public')->delete($path);
+            throw $e;
         }
-
-        $data['image'] = $request->file('image')->store('product_images', 'public');
-    }
-
-    $product->update($data);
         return redirect()->route('home');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
+    public function show(int $id)
+    {
+        $product = Product::with('productType')->findOrFail($id);
+        return view('product', ['products' => new LengthAwarePaginator([$product], 1, 1, 1, ['path' => url()->current()])]);
+    }
+
+    public function edit(int $id)
+    {
+        Gate::authorize('edit-product');
+        return view('productform', ['product' => Product::findOrFail($id)]);
+    }
+
+    public function update(UpdateProductRequest $request, int $id)
+    {
+        $product = Product::findOrFail($id);
+        $data = $request->safe()->except(['image']);
+        $old = $product->image;
+        $path = null;
+        if ($request->hasFile('image')) {
+            $path = $request->file('image')->store('product_images', 'public');
+            abort_unless($path, 500);
+            $data['image'] = $path;
+        }
+        try {
+            $product->update($data);
+        } catch (Throwable $e) {
+            if ($path) Storage::disk('public')->delete($path);
+            throw $e;
+        }
+        if ($path && $old) $this->deleteImage($old);
+        return redirect()->route('home');
+    }
+
     public function destroy(int $id)
     {
         Gate::authorize('delete-product');
-        $product = Product::find($id);
+        $product = Product::findOrFail($id);
+        $old = $product->image;
         $product->delete();
-        return Redirect::route('home');
-        }
-    
-        
+        if ($old) $this->deleteImage($old);
+        return redirect()->route('home');
     }
 
+    private function deleteImage(string $path): void
+    {
+        if (preg_match('~^product_images/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$~D', $path)) {
+            Storage::disk('public')->delete($path);
+        }
+    }
+}
