@@ -13,13 +13,13 @@ use Illuminate\Support\Facades\Route;
 
 
 Route::get('/', [ProductController::class, 'index'])->name('home');
-Route::get('/product/create', [ProductController::class, 'create'])->middleware('can:create-product')->name('product.create');
-Route::get('/product/{id}/edit', [ProductController::class, 'edit'])->middleware('can:edit-product')->whereNumber('id')->name('product.edit');
+Route::get('/product/create', [ProductController::class, 'create'])->middleware(['auth', 'verified', 'can:create-product'])->name('product.create');
+Route::get('/product/{id}/edit', [ProductController::class, 'edit'])->middleware(['auth', 'verified', 'can:edit-product'])->whereNumber('id')->name('product.edit');
 Route::get('/product/search', [ProductController::class, 'index'])->name('product.search');
 Route::get('/product/{id}', [ProductController::class, 'show'])->whereNumber('id')->name('product.show');
-Route::post('/product', [ProductController::class, 'store'])->middleware('can:create-product')->name('product.store');
-Route::put('/product/{id}', [ProductController::class, 'update'])->middleware('can:edit-product')->whereNumber('id')->name('product.update');
-Route::delete('/product/{id}',[ProductController::class,'destroy'])->middleware('can:delete-product')->whereNumber('id')->name('product.destroy');
+Route::post('/product', [ProductController::class, 'store'])->middleware(['auth', 'verified', 'can:create-product'])->name('product.store');
+Route::put('/product/{id}', [ProductController::class, 'update'])->middleware(['auth', 'verified', 'can:edit-product'])->whereNumber('id')->name('product.update');
+Route::delete('/product/{id}',[ProductController::class,'destroy'])->middleware(['auth', 'verified', 'can:delete-product'])->whereNumber('id')->name('product.destroy');
 
 
 Route::get('/admin', [AdminController::class, 'index'])->middleware(['auth', 'verified', 'can:create-product'])->name('admin.index');

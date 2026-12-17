@@ -62,6 +62,35 @@ class ProductSecurityTest extends TestCase
         $this->assertDatabaseCount('products', 0);
     }
 
+    public function test_unverified_admin_cannot_manage_products(): void
+    {
+        $data = $this->payload();
+        $product = Product::create($data);
+        $admin = $this->admin();
+        $admin->forceFill(['email_verified_at' => null])->save();
+        $this->actingAs($admin);
+        $this->get(route('product.create'))->assertRedirect(route('verification.notice'));
+        $this->get(route('product.edit', $product->id))->assertRedirect(route('verification.notice'));
+        $this->post(route('product.store'), $data)->assertRedirect(route('verification.notice'));
+        $this->put(route('product.update', $product->id), array_merge($data, ['price' => 99]))->assertRedirect(route('verification.notice'));
+        $this->delete(route('product.destroy', $product->id))->assertRedirect(route('verification.notice'));
+        $this->assertDatabaseCount('products', 1);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'price' => 10]);
+    }
+
+    public function test_guest_cannot_manage_products(): void
+    {
+        $data = $this->payload();
+        $product = Product::create($data);
+        $this->get(route('product.create'))->assertRedirect(route('login'));
+        $this->get(route('product.edit', $product->id))->assertRedirect(route('login'));
+        $this->post(route('product.store'), $data)->assertRedirect(route('login'));
+        $this->put(route('product.update', $product->id), array_merge($data, ['price' => 99]))->assertRedirect(route('login'));
+        $this->delete(route('product.destroy', $product->id))->assertRedirect(route('login'));
+        $this->assertDatabaseCount('products', 1);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'price' => 10]);
+    }
+
     public function test_missing_product_returns_not_found(): void
     {
         $this->get(route('product.show', 999999))->assertNotFound();
