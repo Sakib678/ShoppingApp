@@ -1,34 +1,10 @@
 <x-background-layout>
-    <form method="GET" action="{{ route('home') }}" class="mb-4">
-    <input type="text" name="search" placeholder="Search products..." value="{{ request('search') }}" class="border rounded p-3 mr-2 w-full"
-        />
-        
-        
-        
-        <label for="filter" class="mr-2">Filter by:</label>
-        <select name="filter" id="filter" class="border rounded p-3">
-            <option value="">All</option>
-            <option value="book" {{ request('filter') == 'book' ? 'selected' : '' }}>Books</option>
-            <option value="game" {{ request('filter') == 'game' ? 'selected' : '' }}>Games</option>
-            <option value="music" {{ request('filter') == 'music' ? 'selected' : '' }}>Music</option>
-            <option value="price_asc" {{ request('filter') == 'price_asc' ? 'selected' : '' }}>Price: Low to High</option>
-            <option value="price_desc" {{ request('filter') == 'price_desc' ? 'selected' : '' }}>Price: High to Low</option>
-        </select>
-        <button type="submit" class="ml-2 p-2 bg-blue-500 text-white rounded">Filter</button>
-        <button type="submit" class="ml-2 p-2 bg-blue-500 text-white rounded">Search</button>
-    </form>
-
-    <div class=" container my-12 mx-auto px-4 md:px-12">
-    <div class="flex flex-wrap -mx-1 lg:-mx-4">
-    @forelse ($products as $product)    
-        <x-product-card :product="$product" />  
-    @empty
-        <p>No Products</p>
-    @endforelse
-    </div>
-    </div> 
-
-    <div class="pagination">
-    {{ $products->links() }}
-    </div>
-</x-background-layout>
+@if(!request()->filled('search') && !request()->filled('filter') && $products->currentPage() === 1)
+<section class="hero"><div><p class="eyebrow">THE CULTURE COLLECTION / 01</p><h1>Good things<br>on <em>repeat.</em></h1><p>Find your next favourite story, record or world. A curated collection for the endlessly curious.</p><a class="replay-btn" href="#collection">Explore the collection &darr;</a></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="hero-disc"></div><span>PLAY<br>IT<br>AGAIN.</span></div></section>
+<div class="category-grid">@foreach(['book'=>'Books','music'=>'Music','game'=>'Games'] as $key=>$label)<a href="{{ route('home',['filter'=>$key]) }}"><span class="eyebrow">EXPLORE / 0{{ $loop->iteration }}</span><strong>{{ $label }} <span>&nearr;</span></strong></a>@endforeach</div>
+@endif
+<section id="collection" class="collection"><div class="section-head"><div><p class="eyebrow">THE CATALOGUE</p><h2>Find your next favourite.</h2></div><p>{{ $products->total() }} titles</p></div>
+<form class="catalogue-search" method="GET" action="{{ route('home') }}"><div><label for="search">Search titles or creators</label><input id="search" name="search" maxlength="100" value="{{ request('search') }}" placeholder="Search the collection"></div><div><label for="filter">Category / sort</label><select name="filter" id="filter">@foreach([''=>'All titles','book'=>'Books','music'=>'Music','game'=>'Games','price_asc'=>'Price: low to high','price_desc'=>'Price: high to low'] as $key=>$label)<option value="{{ $key }}" @selected(request('filter','')===$key)>{{ $label }}</option>@endforeach</select></div><button class="replay-btn">Apply</button><a href="{{ route('home') }}">Reset</a></form>
+@error('search')<p role="alert">{{ $message }}</p>@enderror
+<div class="product-grid">@forelse($products as $product)<x-product-card :product="$product"/>@empty<p>No matching titles. <a href="{{ route('home') }}">Browse all titles.</a></p>@endforelse</div>
+<div class="pagination">{{ $products->links() }}</div></section></x-background-layout>

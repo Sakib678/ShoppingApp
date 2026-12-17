@@ -1,3 +1,1 @@
-<x-background-layout>
-    <x-product-form :product="$product ?? null " />
-</x-background-layout>
+<x-background-layout title="Manage product"><a class="back-link" href="{{ route('home') }}">&larr; Catalogue</a><p class="eyebrow">REPLAY / ADMINISTRATION</p><h1 class="editor-title">{{ isset($product) ? 'Edit product' : 'Add a new title' }}</h1><x-product-form :product="$product ?? null"/></x-background-layout>

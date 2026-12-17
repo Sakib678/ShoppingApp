@@ -6,7 +6,6 @@ use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Models\Product;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -28,9 +27,9 @@ class ProductController extends Controller
                 ->orWhere('title', 'like', '%'.$term.'%'));
         }
         switch ($data['filter'] ?? null) {
-            case 'book': $query->where('product_type_id', 1); break;
-            case 'music': $query->where('product_type_id', 2); break;
-            case 'game': $query->where('product_type_id', 3); break;
+            case 'book': $query->whereHas('productType', fn ($q) => $q->where('type', 'Book')); break;
+            case 'music': $query->whereHas('productType', fn ($q) => $q->where('type', 'Music')); break;
+            case 'game': $query->whereHas('productType', fn ($q) => $q->where('type', 'Game')); break;
             case 'price_asc': $query->orderBy('price', 'asc'); break;
             case 'price_desc': $query->orderBy('price', 'desc'); break;
         }
@@ -64,7 +63,7 @@ class ProductController extends Controller
     public function show(int $id)
     {
         $product = Product::with('productType')->findOrFail($id);
-        return view('product', ['products' => new LengthAwarePaginator([$product], 1, 1, 1, ['path' => url()->current()])]);
+        return view('product-detail', ['product' => $product]);
     }
 
     public function edit(int $id)

@@ -1,29 +1,11 @@
 <?php
-
 namespace Database\Seeders;
-
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use App\Models\ProductType;
-
-class ProductTypeSeeder extends Seeder
-{
-    /**
-     * Run the database seeds.
-     */
-    public function run()
-    {
-        $producttypes = [
-            'Book',
-            'Music',
-            'Game',
-        ];
-
-        foreach($producttypes as $producttype) {
-            ProductType::create([
-            
-                'type' => $producttype,
-            ]);
-        }
-    }
+class ProductTypeSeeder extends Seeder {
+ public function run(): void {
+  foreach (['Book','Music','Game'] as $label) {
+   if (!ProductType::where('type',$label)->exists()) { $type = new ProductType(); $type->type = $label; $type->save(); }
+  }
+ }
 }
