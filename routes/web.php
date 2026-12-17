@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\AdminController;
 use Illuminate\Support\Facades\Route;
 
 /*Route::get('/', function () {
@@ -20,6 +21,8 @@ Route::post('/product', [ProductController::class, 'store'])->middleware('can:cr
 Route::put('/product/{id}', [ProductController::class, 'update'])->middleware('can:edit-product')->whereNumber('id')->name('product.update');
 Route::delete('/product/{id}',[ProductController::class,'destroy'])->middleware('can:delete-product')->whereNumber('id')->name('product.destroy');
 
+
+Route::get('/admin', [AdminController::class, 'index'])->middleware(['auth', 'verified', 'can:create-product'])->name('admin.index');
 
 Route::get('/dashboard', function () {
     return view('dashboard');
