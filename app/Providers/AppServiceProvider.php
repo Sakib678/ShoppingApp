@@ -34,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
         });
         // If using Che then uncomment to force https
        // otherwise files like css on server will not load
-          \URL::forceScheme('https');
+          if ($this->app->environment('production')) { \URL::forceScheme('https'); }
     
 }
 }

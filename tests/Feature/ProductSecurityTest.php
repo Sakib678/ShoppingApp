@@ -23,7 +23,7 @@ class ProductSecurityTest extends TestCase
 
     private function payload(): array
     {
-        $type = ProductType::create(['type' => 'Book']);
+        $type = ProductType::forceCreate(['type' => 'Book']);
         return ['title' => 'Example', 'name' => 'Author', 'price' => 10, 'product_type_id' => $type->id];
     }
 
@@ -73,3 +73,4 @@ class ProductSecurityTest extends TestCase
         $this->assertFalse((new Product)->isFillable('is_admin'));
     }
 }
+
