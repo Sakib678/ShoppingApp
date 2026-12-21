@@ -20,12 +20,7 @@ class ProductController extends Controller
             'filter' => ['nullable', 'string', Rule::in(['book', 'music', 'game', 'price_asc', 'price_desc'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
         ]);
-        $query = Product::query()->with('productType');
-        if (!empty($data['search'])) {
-            $term = $data['search'];
-            $query->where(fn ($q) => $q->where('name', 'like', '%'.$term.'%')
-                ->orWhere('title', 'like', '%'.$term.'%'));
-        }
+        $query = Product::query()->with('productType')->search($data['search'] ?? null);
         switch ($data['filter'] ?? null) {
             case 'book': $query->whereHas('productType', fn ($q) => $q->where('type', 'Book')); break;
             case 'music': $query->whereHas('productType', fn ($q) => $q->where('type', 'Music')); break;
@@ -57,7 +52,7 @@ class ProductController extends Controller
             if ($path) Storage::disk('public')->delete($path);
             throw $e;
         }
-        return redirect()->route('home');
+        return redirect()->route('home')->with('catalogue_status', 'Product added.');
     }
 
     public function show(int $id)
@@ -90,7 +85,7 @@ class ProductController extends Controller
             throw $e;
         }
         if ($path && $old) $this->deleteImage($old);
-        return redirect()->route('home');
+        return redirect()->route('home')->with('catalogue_status', 'Product updated.');
     }
 
     public function destroy(int $id)
@@ -100,7 +95,7 @@ class ProductController extends Controller
         $old = $product->image;
         $product->delete();
         if ($old) $this->deleteImage($old);
-        return redirect()->route('home');
+        return redirect()->route('home')->with('catalogue_status', 'Product deleted.');
     }
 
     private function deleteImage(string $path): void

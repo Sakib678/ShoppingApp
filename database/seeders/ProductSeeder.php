@@ -33,7 +33,7 @@ class ProductSeeder extends Seeder {
   ];
   foreach ($rows as [$category,$title,$name,$price,$image]) {
    $type = ProductType::where('type',$category)->firstOrFail();
-   Product::updateOrCreate(['title'=>$title,'name'=>$name],['price'=>$price,'image'=>$image,'product_type_id'=>$type->id]);
+   Product::firstOrCreate(['title'=>$title,'name'=>$name],['price'=>$price,'image'=>$image,'product_type_id'=>$type->id]);
   }
  }
 }

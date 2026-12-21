@@ -17,11 +17,7 @@ class AdminController extends Controller
             'category' => ['nullable', Rule::in(['Book', 'Music', 'Game'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
         ]);
-        $query = Product::query()->with('productType');
-        if (!empty($data['search'])) {
-            $term = '%'.$data['search'].'%';
-            $query->where(fn ($q) => $q->where('title', 'like', $term)->orWhere('name', 'like', $term));
-        }
+        $query = Product::query()->with('productType')->search($data['search'] ?? null);
         if (!empty($data['category'])) {
             $query->whereHas('productType', fn ($q) => $q->where('type', $data['category']));
         }
